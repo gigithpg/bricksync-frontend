@@ -1,9 +1,10 @@
 import { useState, useEffect, useContext } from 'react';
 import { Table, Form, Button, Dropdown } from 'react-bootstrap';
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import DOMPurify from 'dompurify';
 import { formatINR } from '@/utils/helpers.tsx';
 import { AppContext } from '@/contexts/AppContext.tsx';
 
@@ -24,6 +25,12 @@ interface ApiResponse {
   data: Balance[];
   total: number;
 }
+
+// Helper function to format numbers without currency symbols
+const formatPlain = (value: number | null | undefined): string => {
+  if (value == null || isNaN(value)) return '0';
+  return Number.isInteger(value) ? value.toString() : value.toFixed(2);
+};
 
 export default function Balances() {
   console.log('[Balances] Rendering Balances component');
@@ -48,7 +55,7 @@ export default function Balances() {
         setBalances(fetchedBalances);
         setTotalItems(response.data.total || fetchedBalances.length || 0);
       })
-      .catch(error => {
+      .catch((error: AxiosError<{ error?: string }>) => {
         console.error('[Balances] Error fetching balances:', {
           message: error.message,
           status: error.response?.status,
@@ -73,17 +80,17 @@ export default function Balances() {
 
   const handleExportPDF = () => {
     console.log('[Balances] Exporting table as PDF');
-    const doc = new jsPDF('landscape');
+    const doc = new jsPDF({ orientation: 'landscape' });
     doc.setFont('helvetica', 'normal');
     doc.text('Balances Report', 14, 20);
     autoTable(doc, {
       startY: 30,
       head: [['Customer', 'Total Sales', 'Total Payments', 'Pending Balance']],
       body: filteredBalances.map(balance => [
-        balance.CustomerName || '-',
-        balance.TotalSales ? balance.TotalSales.toString() : '0',
-        balance.TotalPayments ? balance.TotalPayments.toString() : '0',
-        balance.PendingBalance ? balance.PendingBalance.toString() : '0',
+        DOMPurify.sanitize(balance.CustomerName || '-'),
+        formatPlain(balance.TotalSales),
+        formatPlain(balance.TotalPayments),
+        formatPlain(balance.PendingBalance),
       ]),
       theme: 'striped',
       styles: { font: 'helvetica', fontSize: 10 },
@@ -97,10 +104,10 @@ export default function Balances() {
     const wsData = [
       ['Customer', 'Total Sales', 'Total Payments', 'Pending Balance'],
       ...filteredBalances.map(balance => [
-        balance.CustomerName || '-',
-        balance.TotalSales ? formatINR(balance.TotalSales) : '0',
-        balance.TotalPayments ? formatINR(balance.TotalPayments) : '0',
-        balance.PendingBalance ? formatINR(balance.PendingBalance) : '0',
+        DOMPurify.sanitize(balance.CustomerName || '-'),
+        formatINR(balance.TotalSales || 0),
+        formatINR(balance.TotalPayments || 0),
+        formatINR(balance.PendingBalance || 0),
       ]),
     ];
     const ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -175,9 +182,9 @@ export default function Balances() {
               filteredBalances.map(balance => (
                 <tr key={balance.CustomerID}>
                   <td style={{ whiteSpace: 'nowrap' }}>{balance.CustomerName || '-'}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{balance.TotalSales ? formatINR(balance.TotalSales) : '0'}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{balance.TotalPayments ? formatINR(balance.TotalPayments) : '0'}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{balance.PendingBalance ? formatINR(balance.PendingBalance) : '0'}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{formatINR(balance.TotalSales || 0)}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{formatINR(balance.TotalPayments || 0)}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{formatINR(balance.PendingBalance || 0)}</td>
                 </tr>
               ))
             )}

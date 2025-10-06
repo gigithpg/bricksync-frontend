@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/bricksync/{,!(assets/**)}",
+      "destination": "/index.html"
+    }
+  ]
+}

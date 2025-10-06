@@ -4,6 +4,7 @@ import axios, { AxiosError } from 'axios';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import DOMPurify from 'dompurify';
 import { AppContext } from '@/contexts/AppContext.tsx';
 import { formatDate, formatINR } from '@/utils/helpers.tsx';
 
@@ -44,7 +45,7 @@ interface Sale {
 
 interface Transaction {
   TransactionID: string;
-  Type: string;
+  Type: 'Sale' | 'Payment';
   Date: string;
   CustomerName: string;
   Quantity?: number;
@@ -159,17 +160,17 @@ export default function Transactions() {
       body: filteredTransactions.map(transaction => {
         console.log('[Transactions] PDF Export - PaymentReceived for', transaction.TransactionID, ':', transaction.PaymentReceived);
         return [
-          transaction.TransactionID || '-',
-          transaction.Type || (transaction.TransactionID?.startsWith('SALE') ? 'Sale' : transaction.TransactionID?.startsWith('PAY') ? 'Payment' : '-'),
+          DOMPurify.sanitize(transaction.TransactionID || '-'),
+          DOMPurify.sanitize(transaction.Type || (transaction.TransactionID?.startsWith('SALE') ? 'Sale' : transaction.TransactionID?.startsWith('PAY') ? 'Payment' : '-')),
           formatDate(transaction.Date) || '-',
-          transaction.CustomerName || '-',
+          DOMPurify.sanitize(transaction.CustomerName || '-'),
           transaction.Quantity || '-',
           transaction.Rate ? formatPlain(transaction.Rate) : '-',
           transaction.VehicleRent ? formatPlain(transaction.VehicleRent) : '-',
           transaction.Amount ? formatPlain(transaction.Amount) : '-',
-          transaction.PaymentMethod || '-',
+          DOMPurify.sanitize(transaction.PaymentMethod || '-'),
           transaction.PaymentReceived ? formatPlain(transaction.PaymentReceived) : '-',
-          transaction.Remarks || '-',
+          DOMPurify.sanitize(transaction.Remarks || '-'),
         ];
       }),
       theme: 'striped',
@@ -186,17 +187,17 @@ export default function Transactions() {
       ...filteredTransactions.map(transaction => {
         console.log('[Transactions] Excel Export - PaymentReceived for', transaction.TransactionID, ':', transaction.PaymentReceived);
         return [
-          transaction.TransactionID || '-',
-          transaction.Type || (transaction.TransactionID?.startsWith('SALE') ? 'Sale' : transaction.TransactionID?.startsWith('PAY') ? 'Payment' : '-'),
+          DOMPurify.sanitize(transaction.TransactionID || '-'),
+          DOMPurify.sanitize(transaction.Type || (transaction.TransactionID?.startsWith('SALE') ? 'Sale' : transaction.TransactionID?.startsWith('PAY') ? 'Payment' : '-')),
           formatDate(transaction.Date) || '-',
-          transaction.CustomerName || '-',
+          DOMPurify.sanitize(transaction.CustomerName || '-'),
           transaction.Quantity || '-',
           transaction.Rate ? formatINR(transaction.Rate) : '-',
           transaction.VehicleRent ? formatINR(transaction.VehicleRent) : '-',
           transaction.Amount ? formatINR(transaction.Amount) : '-',
-          transaction.PaymentMethod || '-',
+          DOMPurify.sanitize(transaction.PaymentMethod || '-'),
           transaction.PaymentReceived ? formatINR(transaction.PaymentReceived) : '-',
-          transaction.Remarks || '-',
+          DOMPurify.sanitize(transaction.Remarks || '-'),
         ];
       }),
     ];

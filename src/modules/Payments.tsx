@@ -6,6 +6,7 @@ import 'flatpickr/dist/flatpickr.min.css';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import DOMPurify from 'dompurify';
 import { AppContext } from '@/contexts/AppContext.tsx';
 import { formatDate, formatINR } from '@/utils/helpers.tsx';
 
@@ -235,7 +236,7 @@ export default function Payments() {
       const paymentReceived = parseInt(form.PaymentReceived, 10);
       console.log('[Payments] Raw PaymentReceived input:', form.PaymentReceived, 'Parsed:', paymentReceived);
       const data = {
-        Date: form.Date, // Use Date instead of transactionDate
+        Date: form.Date,
         CustomerID: form.CustomerID,
         PaymentReceived: paymentReceived,
         PaymentMethod: form.PaymentMethod,
@@ -372,12 +373,12 @@ export default function Payments() {
                 startY: 30,
                 head: [['Payment ID', 'Date', 'Customer', 'Payment Method', 'Payment Received', 'Remarks']],
                 body: filteredPayments.map(payment => [
-                  payment.PaymentID,
+                  DOMPurify.sanitize(payment.PaymentID),
                   formatDate(payment.Date),
-                  payment.CustomerName || '-',
-                  payment.PaymentMethod || '-',
-                  payment.PaymentReceived ? formatPlain(payment.PaymentReceived) : '-', // Changed to formatPlain
-                  payment.Remarks || '-',
+                  DOMPurify.sanitize(payment.CustomerName || '-'),
+                  DOMPurify.sanitize(payment.PaymentMethod || '-'),
+                  payment.PaymentReceived ? formatPlain(payment.PaymentReceived) : '-',
+                  DOMPurify.sanitize(payment.Remarks || '-'),
                 ]),
                 theme: 'striped',
                 styles: { font: 'helvetica', fontSize: 10 },
@@ -392,12 +393,12 @@ export default function Payments() {
               const wsData = [
                 ['Payment ID', 'Date', 'Customer', 'Payment Method', 'Payment Received', 'Remarks'],
                 ...filteredPayments.map(payment => [
-                  payment.PaymentID,
+                  DOMPurify.sanitize(payment.PaymentID),
                   formatDate(payment.Date),
-                  payment.CustomerName || '-',
-                  payment.PaymentMethod || '-',
+                  DOMPurify.sanitize(payment.CustomerName || '-'),
+                  DOMPurify.sanitize(payment.PaymentMethod || '-'),
                   payment.PaymentReceived ? formatINR(payment.PaymentReceived) : '-',
-                  payment.Remarks || '-',
+                  DOMPurify.sanitize(payment.Remarks || '-'),
                 ]),
               ];
               const ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -584,7 +585,7 @@ export default function Payments() {
                   }
                 }}
                 options={{
-                  dateFormat: 'Y-m-d',
+                  dateFormat: 'd-m-Y',
                   maxDate: new Date(),
                   timeZone: 'Asia/Kolkata',
                 }}

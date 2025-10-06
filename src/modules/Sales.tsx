@@ -6,6 +6,7 @@ import 'flatpickr/dist/flatpickr.min.css';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import DOMPurify from 'dompurify';
 import { AppContext } from '@/contexts/AppContext.tsx';
 import { formatDate, formatINR } from '@/utils/helpers.tsx';
 
@@ -442,16 +443,16 @@ export default function Sales() {
                 startY: 30,
                 head: [['Sale ID', 'Date', 'Customer', 'Quantity', 'Rate', 'Vehicle Rent', 'Amount', 'Payment Method', 'Payment Received', 'Remarks']],
                 body: filteredSales.map(sale => [
-                  sale.SaleID,
+                  DOMPurify.sanitize(sale.SaleID),
                   formatDate(sale.Date),
-                  sale.CustomerName || '-',
+                  DOMPurify.sanitize(sale.CustomerName || '-'),
                   sale.Quantity || '-',
                   sale.Rate ? formatPlain(sale.Rate) : '-',
                   sale.VehicleRent ? formatPlain(sale.VehicleRent) : '-',
                   sale.Amount ? formatPlain(sale.Amount) : '-',
-                  sale.PaymentMethod || '-',
+                  DOMPurify.sanitize(sale.PaymentMethod || '-'),
                   sale.PaymentReceived ? formatPlain(sale.PaymentReceived) : '-',
-                  sale.Remarks || '-',
+                  DOMPurify.sanitize(sale.Remarks || '-'),
                 ]),
                 theme: 'striped',
                 styles: { font: 'helvetica', fontSize: 10 },
@@ -466,16 +467,16 @@ export default function Sales() {
               const wsData = [
                 ['Sale ID', 'Date', 'Customer', 'Quantity', 'Rate', 'Vehicle Rent', 'Amount', 'Payment Method', 'Payment Received', 'Remarks'],
                 ...filteredSales.map(sale => [
-                  sale.SaleID,
+                  DOMPurify.sanitize(sale.SaleID),
                   formatDate(sale.Date),
-                  sale.CustomerName || '-',
+                  DOMPurify.sanitize(sale.CustomerName || '-'),
                   sale.Quantity || '-',
                   sale.Rate ? formatINR(sale.Rate) : '-',
                   sale.VehicleRent ? formatINR(sale.VehicleRent) : '-',
                   sale.Amount ? formatINR(sale.Amount) : '-',
-                  sale.PaymentMethod || '-',
+                  DOMPurify.sanitize(sale.PaymentMethod || '-'),
                   sale.PaymentReceived ? formatINR(sale.PaymentReceived) : '-',
-                  sale.Remarks || '-',
+                  DOMPurify.sanitize(sale.Remarks || '-'),
                 ]),
               ];
               const ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -704,7 +705,7 @@ export default function Sales() {
                   }
                 }}
                 options={{
-                  dateFormat: 'Y-m-d',
+                  dateFormat: 'd-m-Y',
                   maxDate: new Date(),
                   timeZone: 'Asia/Kolkata',
                 }}
